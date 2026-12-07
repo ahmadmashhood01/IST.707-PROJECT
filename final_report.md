@@ -11,7 +11,7 @@
 
 ## Problem
 
-Countries do not compete at the Olympics with the same resources. Factors such as GDP, population, healthcare, and employment can all influence how many athletes a country can develop and how many medals it can win. Our project asks whether national economic indicators from the World Bank help explain Olympic outcomes beyond simple size and wealth—and whether separate models for similarly sized and wealthy countries improve those explanations.
+Countries compete at the Olympics every year, however the resources they are given to repeat vary. Economic factors such as GDP, population, healthcare, employment and life expectancy can all greatly influence the number of athletes per country and how many they win. Our project asks how national economic indicators from the World Bank can help explain Olympic outcomes and forecast upcoming results. Our study also minimizes how much population and GDP factor in, since other studies have already proven these are two of the biggest factors for proving Olympic success
 
 We study three regression targets: **athletes sent**, **total medals**, and **medals per athlete**. Stakeholders care about delegation planning (how many athletes to send) and about efficiency (medals relative to team size), not only raw medal totals.
 
@@ -21,15 +21,15 @@ We study three regression targets: **athletes sent**, **total medals**, and **me
 
 Several groups could benefit from the results of our project.
 
-**National Olympic Committees (NOCs)** could use our predictions to set realistic medal expectations when planning budgets and requesting funding from their governments. **Sports ministries** could use our findings to better understand how economic conditions relate to Olympic performance and whether countries are making effective use of their resources. Measures such as medals per athlete or medals relative to GDP and population could be useful for these comparisons.
+**National Olympic Committees (NOCs)** will be able to set medal expectations to plan budgets and request government funding. Similarly, **Sports ministries** can use our findings to help countries highlight if different economic factors are affecting Olympic performance and should be focused on for improvement. Measures such as medals per athlete or medals relative to GDP and population could be useful for these comparisons.
 
-**The International Olympic Committee (IOC) and Olympic Solidarity** provide financial support to countries that may not have the same resources as wealthier nations. Our analysis could help identify countries that are performing below expectations and may benefit from further evaluation or additional support.[^5]
+**The International Olympic Committee (IOC) and Olympic Solidarity** may be able to provide financial support to countries that may be lacking resources that wealthier nations have. Our analysis could help identify countries that are performing below expectations and may benefit from additional support and more economic research and investment.[^5]
 
-**Sports researchers, media, and analysts** typically compare countries using total medal counts. However, this does not account for differences in population, wealth, or other resources. Comparing actual medal totals to predicted totals could provide another way to evaluate Olympic performance.
+**Sports researchers, media, and analysts** typically compare countries using total medal counts. However, they do not often account for differences in population, wealth, or other resources. Comparing actual medal totals to predicted totals could provide a better alternative to evaluate Olympic performance and expand research.
 
-**Athletes and coaches in developing countries** could also use these findings when seeking funding, grants, or additional support from their national Olympic committees.
+**Athletes and coaches in developing countries** could also use these findings when seeking funding, grants, or additional support from their national Olympic committees where necessary.
 
-GDP and population have already been studied extensively as predictors of Olympic success. Our project expands on this work by including a wider range of World Development Indicators (WDI) and by comparing models that include population and GDP directly with models fit **within** population-and-wealth tiers.
+GDP and population have already been studied extensively as predictors of Olympic success. Our project expands on this by working in a wider range of World Development Indicators (WDI) and by comparing models including population and GDP directly with models fit **within** population-and-wealth tiers.
 
 ---
 
@@ -51,7 +51,7 @@ Our project builds on this research by combining historical Olympic data with Wo
 
 ## Dataset
 
-We combined historical Olympic results with economic data from the World Bank. Data are **not** submitted with the report; they live in the project repository and raw sources linked below.
+We combined historical Olympic results with economic data from the World Bank. Data is **not** submitted within the report; they exist in the project repository and raw sources linked below.
 
 | Item                   | Detail                                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,7 +62,7 @@ We combined historical Olympic results with economic data from the World Bank. D
 | Features               | Dozens of numeric WDI indicators after cleaning; population and GDP (and related scale variables) used explicitly in full models. |
 | Reliability            | WDI is widely used for cross-country research; Olympic rows can be checked against published records.                             |
 
-**Revisions since midterm.** We moved from a single **2016 holdout** to **temporal validation**: train on earlier Olympic years, test on the next year, and expand the training window one year at a time (18 held-out Games in the final pipeline). We rebuilt **16 tiers** from population bands (1M / 15M / 50M) and GDP-per-person bands ($2.5K / $15K / $30K), matching the midterm grouping idea but applied at each Games year.
+**Revisions since midpoint analysis and original study.** We moved from a single **2016 holdout** to **temporal validation**: train on earlier Olympic years, test on the next year, and expand the training window one year at a time (18 held-out Games in the final pipeline). We rebuilt **16 tiers** from population groups (-1M, 1M / 15M / 50M) and GDP-per-person groups (-$2.5,($2.5K / $15K / $30K), matching the midterm grouping idea but now applied at each Games year.
 
 Missing economic data remains a major issue. For each training window we keep indicators with at least **80% coverage** among training delegations, impute remaining gaps with training medians, and standardize predictors for linear models. All fits include **Games-type** indicators (Summer, Winter, and combined-calendar years through 1992).
 
@@ -72,9 +72,9 @@ Missing economic data remains a major issue. For each training window we keep in
 
 The midterm notebook (Sections 1–10) documents five analyses: missing-data patterns, GDP and population distributions, team size versus medals (Pearson **r ≈ 0.89** on recent Games), indicator–medal correlations over time (2016: GDP vs. total medals **r = 0.864**), and resource-relative performance views for 2016.
 
-The temporal notebook repeats coverage checks on the merged panel and plots mean outcomes by Games type over time. Those plots show that **delegation size** rose steadily for Summer Games while mean medals per athlete stayed relatively flat—consistent with economics explaining **who sends athletes** more than **medal efficiency**.
+The temporal notebook repeats coverage checks on the merged panel and plots mean outcomes by Games type over time. Those plots show **delegation size** rose steadily for Summer Games while mean medals per athlete stayed relatively flat—consistent with economics explaining **who sends athletes** more than **medal efficiency**.
 
-We did not re-print every midterm figure here; the executed notebooks remain the source of truth for plots and tables.
+We did not re-print every midterm figure here; our executed notebooks remain the true source of truth for plots and tables.
 
 ---
 
