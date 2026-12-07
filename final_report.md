@@ -3,7 +3,7 @@
 **Team:** Ahmad Mashhood, Ethan Westfall  
 **Course:** IST 707  
 **Repository:** https://github.com/ahmadmashhood01/IST.707-PROJECT  
-**Notebooks:** `notebooks/olympic_economics_split_models.ipynb` (midterm EDA and 2016 holdout models); `notebooks/olympic_economics_temporal_ridge.ipynb` (multi-year temporal experiments, model families, groups, and tuned predictions)  
+**Notebooks:** `notebooks/olympic_economics_split_models.ipynb` (midterm EDA and 2016 holdout models); `notebooks/olympic_economics_final_report.ipynb` (multi-year temporal experiments, model families, groups, and tuned predictions)  
 **Supporting outputs:** `notebooks/final_tuned_metrics.csv`, `notebooks/best_model_predictions_total_medals.csv`  
 **Slides:** `final_slides.pdf` (presentation deck; prepared separately)
 
@@ -11,7 +11,7 @@
 
 ## Problem
 
-Countries compete at the Olympics every year, however the resources they are given to repeat vary. Economic factors such as GDP, population, healthcare, employment and life expectancy can all greatly influence the number of athletes per country and how many they win. Our project asks how national economic indicators from the World Bank can help explain Olympic outcomes and forecast upcoming results. Our study also minimizes how much population and GDP factor in, since other studies have already proven these are two of the biggest factors for proving Olympic success
+Countries compete at the Olympics every year; however, the resources they are given to compete vary. Economic factors such as GDP, population, healthcare, employment and life expectancy can all greatly influence the number of athletes per country and how many they win. Our project asks how national economic indicators from the World Bank can help explain Olympic outcomes and forecast upcoming results. Our study also minimizes how much population and GDP factor in, since other studies have already proven these are two of the biggest factors for proving Olympic success
 
 We study three regression targets: **athletes sent**, **total medals**, and **medals per athlete**. Stakeholders care about delegation planning (how many athletes to send) and about efficiency (medals relative to team size), not only raw medal totals.
 
@@ -35,7 +35,7 @@ GDP and population have already been studied extensively as predictors of Olympi
 
 ## Related Work
 
-Previous research has shown that GDP and population are two of the most important factors associated with Olympic medal counts.
+Previous research shows that GDP and population are among the most important factors associated with Olympic medal counts.
 
 Bernard and Busse examined how economic resources relate to Olympic performance, focusing on GDP and population. Their research also used statistical methods to account for countries that do not win any medals.[^1]
 
@@ -70,9 +70,61 @@ Missing economic data remains a major issue. For each training window we keep in
 
 ## Exploratory Data Analysis
 
+Before building our models, we explored the dataset to understand the relationships between economic conditions and Olympic performance. We also looked for missing data, unusual distributions, and potential problems that could affect our models.
+
+We focused on five main analyses.
+
+### 1. Missing Economic Data
+
+We first calculated the percentage of missing values for each economic indicator.
+
+Some indicators were missing data for a large number of countries, which could make them less useful for prediction. This was especially important because countries with fewer economic resources may also have less complete reporting.
+
+After our initial cleaning, we decided to use indicators with at least 80% coverage among the countries in our 2016 modeling dataset.
+
+### 2. GDP and Population Distributions
+
+We examined the distributions of GDP and population to see how much they varied between countries.
+
+Both variables were heavily skewed, with a small number of countries having much larger economies or populations than the rest. We used logarithmic scales to make these differences easier to visualize.
+
+These distributions also showed why feature scaling is useful when working with models such as Ridge regression.
+
+### 3. Team Size vs. Total Medals
+
+We compared the number of athletes each country sent to the Olympics with the number of medals it won.
+
+We found a strong positive correlation, with a Pearson correlation coefficient of approximately **0.89** for recent Olympic Games.
+
+This result makes sense because countries that send more athletes generally have more opportunities to win medals. However, it also suggests that some of the relationship between economic conditions and medal counts may be explained by wealthier countries being able to send larger teams.
+
+### 4. Economic Indicators and Medal Counts Over Time
+
+We looked at correlations between selected economic indicators and medal counts from 1990 to 2016.
+
+Several indicators showed relationships with medal totals that were consistent with previous research on wealth and economic development. However, these relationships were not always consistent from one Olympic year to another.
+
+In our 2016 analysis, **GDP had the strongest positive correlation with total medals (r = 0.864)** among the selected indicators. International tourism arrivals also showed a relatively strong correlation (r = 0.707), while total population had a weaker correlation (r = 0.394).
+
+Other indicators, including private-sector credit, healthcare spending, internet usage, and life expectancy, also showed positive relationships with medal counts. Fertility rate showed a negative correlation.
+
+These results suggest that economic conditions are important, but they do not fully explain Olympic success. It is also important to recognize that correlation does not necessarily mean one factor directly causes another.
+
+### 5. Olympic Performance Relative to Resources
+
+We also examined Olympic performance from a stakeholder perspective using data from the 2016 Rio Olympics.
+
+Instead of only comparing total medal counts, we looked at measures such as medals per athlete and compared performance across economic groups.
+
+This allowed us to identify countries that performed relatively well or poorly compared to their team sizes and economic conditions.
+
+We believe these types of comparisons could be useful for understanding how effectively countries use their available resources.
+
+### 6. Final EDA (Post-midterm Analysis)
+
 The midterm notebook (Sections 1–10) documents five analyses: missing-data patterns, GDP and population distributions, team size versus medals (Pearson **r ≈ 0.89** on recent Games), indicator–medal correlations over time (2016: GDP vs. total medals **r = 0.864**), and resource-relative performance views for 2016.
 
-The temporal notebook repeats coverage checks on the merged panel and plots mean outcomes by Games type over time. Those plots show **delegation size** rose steadily for Summer Games while mean medals per athlete stayed relatively flat—consistent with economics explaining **who sends athletes** more than **medal efficiency**.
+The temporal notebook repeats coverage checks on the merged panel, and plots mean outcomes by Games type over time. Those plots show **delegation size** rose steadily for Summer Games while mean medals per athlete stayed relatively flat—consistent with economics explaining **who sends athletes** more than **medal efficiency**.
 
 We did not re-print every midterm figure here; our executed notebooks remain the true source of truth for plots and tables.
 
