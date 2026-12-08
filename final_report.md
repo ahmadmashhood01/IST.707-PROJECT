@@ -134,136 +134,213 @@ We did not re-print every midterm figure here; our executed notebooks remain the
 
 ### Midterm (2016 holdout)
 
-For regression on **total medals** (51 test countries):
+Our original report recorded the following regression baselines for total medals across 51 test countries. These are retained as historical results rather than directly compared with the final temporal experiments.
 
 | Baseline | R² | MAE | RMSE |
 | --- | ---: | ---: | ---: |
-| Predict training-set mean | -0.004 | 6.78 | 12.21 |
+| Training mean | -0.004 | 6.78 | 12.21 |
 | Random uniform prediction | -29.31 | 58.62 | 67.07 |
 
-For classification (any medal), always predicting “no medal” gave **accuracy 0.608** and **F1 0.000**.
+For any-medal classification, always predicting no medal achieved accuracy of 0.608 and F1 of 0.000.
 
-### Final temporal protocol (multi-year)
+### Final temporal baseline
 
-On **total medals**, pooled across 18 held-out years (2,393 delegation-years in the export), simple baselines averaged:
+The final notebook uses the historical median for the relevant Games type, falling back to the overall training median when that type has not yet appeared. This baseline uses only earlier Olympic outcomes. The 23 held-out calendar years span 1972–2026, with 2,976 test delegation-years per target. Metrics are calculated within each year and averaged equally across years.
 
-| Baseline | Mean MAE | Mean RMSE |
-| --- | ---: | ---: |
-| Training **median** (Games-aware in full notebook) | **4.02** | 11.46 |
-| Training **mean** | 6.04 | 10.77 |
-| **Previous-Games** total for same country (lag) | 5.21 | 12.61 |
+| Outcome | MAE | RMSE | Mean R² |
+| --- | ---: | ---: | ---: |
+| Athletes sent | 39.6638 | 81.9124 | -0.1876 |
+| Total medals | 4.0997 | 11.5292 | -0.1650 |
+| Medals per athlete | 0.0478 | 0.1581 | -0.2981 |
 
-The lag baseline is strong in many years (countries repeat similar medal totals) but weak when the previous Games is a different season or missing. Under MAE, a low constant prediction is difficult to beat for countries that often win zero medals—an important limit on how we interpret “beats the baseline.”
+The median is particularly important for medal outcomes because many countries win few or no medals. A more complicated model must demonstrate an improvement rather than simply produce plausible rankings.
 
 ---
 
-## Best Model Performance (summary)
+## Best Model Performance
 
-### Midterm snapshot (2016 only)
+### Midterm snapshot
 
-Ridge regression on **33 indicators** (including population and GDP) remained our best **single-year** regression model: **R² 0.673**, **MAE 3.71**, **RMSE 6.97**. Logistic regression for **any medal** reached **accuracy 0.902** and **F1 0.872**. Details and confusion matrices are in `olympic_economics_split_models.ipynb` (Sections 19–20).
+The original 2016 report identified Ridge regression with 33 indicators as its strongest regression model (R² = 0.673, MAE = 3.71, RMSE = 6.97). Logistic regression for any medal achieved accuracy of 0.902 and F1 of 0.872. These results are retained from the midterm report; the final notebook focuses on regression and does not repeat classification.
 
-### Final temporal pipeline (multi-year)
+### Final tuned comparison
 
-Using the same targets and tier definitions, `olympic_economics_temporal_ridge.ipynb` compares **Ridge, Lasso, decision tree, random forest, and gradient boosting** under a shared temporal split. Feature blocks include **size and wealth** (population, GDP, GDP per person, GNI per person when covered), **other WDI**, and **all WDI** together, plus Games-type dummies. **Within-tier** models fit **other WDI** separately for each of the 16 tiers when sample rules are met (≥25 training rows across ≥3 Olympic years).
+All five model families were tuned separately for each target. The following table reports mean annual MAE and RMSE from Part 5 of the final notebook, on identical held-out records. Bold values identify the lowest error in each column, including the baseline.
 
-**Headline findings from the executed comparison (Section 14):**
+| Model | Athletes MAE | Athletes RMSE | Medals MAE | Medals RMSE | Medals/athlete MAE | Medals/athlete RMSE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Training median | 39.6638 | 81.9124 | **4.0997** | 11.5292 | **0.0478** | 0.1581 |
+| Ridge | 2694.9870 | 37214.4536 | 239.5489 | 3292.0768 | 0.8706 | 11.5810 |
+| Lasso | 540.5218 | 6967.6597 | 6.2032 | 12.6713 | 0.0570 | **0.1466** |
+| Decision tree | 35.7115 | 62.8376 | 4.4546 | 10.5818 | 0.0510 | 0.1572 |
+| Random forest | **30.2658** | **48.7381** | 4.1517 | **8.2321** | 0.0492 | 0.1482 |
+| Gradient boosting | 31.3798 | 50.8350 | 4.1131 | 8.3145 | 0.0500 | 0.1474 |
 
-- **Athletes sent:** **Random forest** (pooled all-WDI, fixed hyperparameters in Part 4) had the **lowest mean MAE** among the five families and beat the pooled training median in **15 of 18** test years.
-- **Total medals and medals per athlete:** The **historical median** baseline still achieved **lower mean MAE** than the pooled all-WDI models for these targets; medal counts are sparse and heavy-tailed, so flexible models struggle to beat a low constant prediction under MAE.
-- **Other WDI vs. size/wealth only:** For Ridge, adding other indicators reduced MAE in most years for athletes sent and medals per athlete, and in many years for total medals—evidence that indicators beyond population and GDP carry signal, even when absolute error remains high.
-- **Within-tier fits:** Separate tier models often beat pooled other-WDI on the same held-out delegations, but tier medians remained competitive—especially for medals.
+Random forest is the strongest tuned model for athletes sent, reducing MAE by approximately 23.7% and RMSE by 40.5% compared with the median. For total medals, gradient boosting has the lowest MAE among learned models, but the median remains slightly better. Random forest has the lowest medal RMSE, approximately 28.6% below the baseline. For medals per athlete, no tuned model beats the median on MAE; Lasso has the lowest RMSE in this initial tuned comparison. The later clipping experiment improves the linear models further.
 
-**Tuned models and predictions.** We added inner validation (last training Olympic year) and **grid search** for **Ridge** (α on a log grid from 1 to 1000) and **random forest** (`n_estimators`, `max_depth`, `min_samples_leaf`) on the **pooled all-WDI** block for **total medals**. Mean outer-fold results:
-
-| Model | Mean MAE | Mean RMSE | Folds |
-| --- | ---: | ---: | ---: |
-| Tuned **random forest** | **4.38** | **8.80** | 18 |
-| Tuned **Ridge** | 5.68 | 10.49 | 18 |
-| Training median baseline | 4.02 | 11.46 | 18 |
-
-Predictions are exported to `notebooks/best_model_predictions_total_medals.csv` (year, country, tier, actual and predicted totals, and which tuned model won on MAE for that year). For stakeholder-facing **delegation** forecasts, the Part 4 comparison still favors **tuned random forest** on athletes sent; for **raw medal totals**, errors remain large and the median baseline is a tough floor.
-
-**Metrics note:** Regression R² averaged across diverse held-out years can be negative when a year’s medal distribution is hard to explain; we prioritize **MAE** and **year-by-year** comparisons, consistent with the notebook.
+Mean annual R² for tuned random forest is -0.2454 for athletes, -0.1939 for medals and -0.0636 for medals per athlete. Gradient boosting achieves -0.1179 for medals, and tuned Lasso achieves 0.0439 for medals per athlete. These results show that lower MAE or RMSE does not necessarily imply higher average R²: each year's variance differs, and low-variance editions can strongly penalize errors. We do not claim consistently accurate historical predictions based on the error improvements alone.
 
 ---
 
 ## Problems and Challenges
 
-- **Missing and uneven WDI coverage** — Still addressed with coverage thresholds and median imputation; tiers with small training samples remain noisy.
-- **Temporal leakage vs. realism** — We use WDI values from the Games year (as in the notebook), which measures **historical fit**, not a strict pre-Games forecast. Future work should freeze inputs to a publication date before the opening ceremony.
-- **Heavy tails and zeros** — Many delegations win zero medals; MAE rewards conservative low predictions.
-- **Correlated indicators** — Ridge/Lasso and tree ensembles share importance across correlated development variables.
-- **Midterm vs. final evaluation** — 2016 random-split metrics are not directly comparable to temporal folds; we report both where they answer different questions.
+- **Changing data coverage:** The latest executed notebook reports 13,671 merged rows and 74 columns, 3,146 Olympic rows matched to WDI and 54 unmapped records. The usable panel contains 3,233 observations across 26 calendar years (the first three are initial training years). These saved counts supersede older figures in the earlier dataset description; the join count and usable-panel count measure different things because eligibility requires a mapped code, not a successful WDI match.
+- **Missing economic data:** Coverage filtering and training-median imputation retain delegations with incomplete indicators. In particular, the 2026 forest diagnostics show identical athlete predictions of about 5.17 for several major delegations, indicating that the available inputs did not distinguish them adequately. The exact cause requires further coverage auditing.
+- **Extreme economic values:** Zimbabwe's 2008 exchange rate is approximately 6.72 billion local currency units per US dollar, compared with a training 99th percentile of 2,985.93. Such values can cause severe linear extrapolation even after standardization.
+- **Small tiers:** 146 usable observations lack a tier assignment. Separate models require at least 25 training observations across three years; this limits the eligible comparison sample.
+- **Timing:** Historical models use Games-year WDI values, which may not have been available before competition. The retrospective projections use earlier observation years but not archived publication vintages.
+- **Outcome definitions:** Calendar years through 1992 combine Summer and Winter results. Medals per athlete is a delegation-level ratio, not an individual probability of winning a medal. Athlete counts and medal records should be audited against the source before operational use.
 
 ---
 
 ## Experiments
 
-We organized work into **documented runs** rather than ad hoc tweaks. The random/null baselines above do **not** count toward the three required families.
+### Evaluation protocol
 
-### Evaluation protocol (final)
+We moved from the midterm's single 2016 holdout to expanding-window validation. The first three years (1960, 1964 and 1968) initialize training; each subsequent Olympic calendar year is tested once. All earlier years are available for training. For tuning, the latest training year is reserved for inner validation, with earlier years used to fit candidates. The lowest validation MAE determines the configuration, which is refitted on the complete outer training set before testing. No outer test outcomes are used to select that fold's parameters.
 
-1. Eligible delegations: matched WDI code, positive athletes sent, non-negative medal total.
-2. **Outer loop:** first three Olympic years train; each later year is held out once; training window grows.
-3. **Features:** indicators with ≥80% training coverage; size/wealth block always considered for “all WDI” models; Games-type dummies included.
-4. **Tier runs:** other-WDI models per tier vs. pooled other-WDI and tier medians.
-5. **Metrics:** MAE, RMSE, and R² computed on the same held-out delegations for every model compared in a table.
+Economic indicators must have at least 80% coverage in the relevant training window. Median imputation and standardization are fitted on training data only. Games-type indicators distinguish Summer, Winter and combined calendar years. The notebook verifies identical country-year keys across models within each comparison. MAE, RMSE and R² are calculated per edition and averaged equally, rather than pooling all rows into one metric.
 
-### Model families and tuning
+### Experiment 1: Fixed-parameter model families
 
-| Family | Role | Tuning (final) |
+We compare five algorithms spanning regularized linear models, a single decision tree, bagged trees and boosted trees. Each is evaluated with size-and-wealth indicators only, other WDI only, all WDI, and within-tier other WDI. Size and wealth include population, GDP, GDP per capita and GNI per capita when coverage permits.
+
+| Model | Initial settings | Athletes MAE | Medals MAE | Medals/athlete MAE |
+| --- | --- | ---: | ---: | ---: |
+| Ridge | alpha=100 | 2761.2841 | 249.7669 | 0.7267 |
+| Lasso | alpha=0.02; standardized target | 540.3358 | 5.8220 | 0.0560 |
+| Decision tree | depth=4; leaf=8 | 39.1460 | 5.1653 | 0.0545 |
+| Random forest | 40 trees; depth=7; leaf=5; max_features=0.7 | 32.7595 | 4.5171 | 0.0499 |
+| Gradient boosting | 60 trees; rate=0.05; depth=2; leaf=8 | 38.3618 | 5.0359 | 0.0537 |
+
+These are pooled all-WDI results. The fixed forest beats the median in 19 of 23 years for athletes, 11 for medals and 10 for medals per athlete.
+
+### Experiment 2: Additional indicators and economic tiers
+
+We test whether adding other WDI improves on size and wealth alone, and whether separate tier fits improve on pooled other-WDI models. The 16 tiers combine four population bands (under 1M, 1–15M, 15–50M, 50M+) and four GDP-per-capita bands (under $2,500, $2,500–15,000, $15,000–30,000, $30,000+). Missing grouping values are forward-filled from earlier valid observations.
+
+| Model | Years improved: athletes / medals / ratio (of 23) | Tiers improved: athletes / medals / ratio (of 16) |
 | --- | --- | --- |
-| **Ridge** | Linear baseline with shrinkage on standardized WDI | Fixed α=100 in the family comparison; then **grid search** on α (1–1000) with an inner-year holdout for the tuned runs |
-| **Lasso** | Sparse linear alternative | Fixed α=0.02 in the family comparison; tracks nonzero coefficients across folds |
-| **Decision tree** | Nonlinear splits, interpretable | Fixed depth settings in the shared temporal helper |
-| **Random forest** | Ensemble splits; best on delegation size | Fixed settings in the family comparison; then **grid search** on tree count, depth, and leaf size |
-| **Gradient boosting** | Boosted trees | Fixed settings in the shared temporal helper |
+| Ridge | 12 / 9 / 21 | 9 / 12 / 9 |
+| Lasso | 15 / 7 / 18 | 9 / 9 / 7 |
+| Decision tree | 13 / 13 / 18 | 10 / 11 / 11 |
+| Random forest | 20 / 15 / 18 | 9 / 11 / 9 |
+| Gradient boosting | 17 / 16 / 19 | 11 / 11 / 9 |
 
-**Feature variants:** size-and-wealth only, other WDI only, all WDI pooled, all WDI within tier, plus median baselines—compared across **three targets** and **18 test years**.
+The tier median achieves MAE of 24.7806 athletes, 2.4686 medals and 0.0397 medals per athlete, beating all fixed within-tier learned models on their matched sample. These values cannot be directly compared with pooled scores because the eligible records differ.
 
-**2016 midterm runs (split notebook):** Ridge full vs. reduced+groups, random forest, XGBoost, decision tree, logistic regression—same train/test split for fair comparison.
+### Experiment 3: Systematic hyperparameter tuning
 
-### Predictions deliverable
+Small grids are searched exhaustively and larger grids use eight seeded random candidates. All five families are tuned for all three outcomes under the same inner-year protocol.
 
-`notebooks/best_model_predictions_total_medals.csv` — **2,393** rows, **18** test years, pooled all-WDI tuned Ridge vs. tuned RF (whichever lower MAE that year).
+| Model | Search space | Candidates per fold and target |
+| --- | --- | ---: |
+| Ridge | alpha: 1, 10, 100, 1000 | 4 |
+| Lasso | alpha: 0.001, 0.01, 0.02, 0.1, 1 | 5 |
+| Decision tree | depth: 3, 4, 5, 10, unlimited; leaf: 1, 5, 8, 10 | 8 of 20 |
+| Random forest | trees: 40, 80, 120; depth: 5, 7, 10, unlimited; leaf: 1, 3, 5 | 8 of 36 |
+| Gradient boosting | trees: 40, 60, 100; rate: 0.01, 0.05, 0.1; depth: 2, 3, 5 | 8 of 27 |
+
+This design evaluates 2,277 inner candidate fits (33 candidates × 3 outcomes × 23 folds), excluding refits and robustness runs. Forest max_features remains 0.7; boosting leaf size remains 8. Randomized searches use seed 42. Parameters vary by year and target, rather than selecting one configuration using future outcomes. For example, total-medal Ridge selects alpha=1000 in 12 folds, 100 in eight, 10 in two and 1 in one. The athlete decision tree selects unlimited depth with leaf size five in 11 folds. Complete selected configurations are exported by the notebook to `all_family_selected_params.csv`; frequencies are in `all_family_parameter_frequency.csv`. The saved display truncates this table, so not every selected configuration is visible in the uploaded notebook.
+
+The tuned results are reported in Best Model Performance. Tuning improves the forest and boosting athlete and medal MAEs but does not eliminate the linear-model failures. Tuning is applied to pooled all-WDI models, not separately to every tier or feature variant.
+
+### Experiment 4: Robustness to extreme indicators
+
+We clip economic predictors to the training 1st and 99th percentiles, apply those bounds to validation and test inputs, and re-tune Ridge and Lasso. No delegations are removed and Games-type indicators are unchanged.
+
+| Model | Athletes MAE before → after | Medals MAE before → after | Ratio MAE before → after |
+| --- | --- | --- | --- |
+| Ridge | 2694.9870 → 47.5460 | 239.5489 → 5.7534 | 0.8706 → 0.0542 |
+| Lasso | 540.5218 → 50.4492 | 6.2032 → 6.0952 | 0.0570 → 0.0550 |
+
+Clipped Ridge achieves ratio RMSE of 0.1445 and mean R² of 0.0996, improving on the initial tuned ratio results on those metrics, although the median still wins on MAE. The notebook also refits the forest to measure sensitivity to clipping test inputs without changing its training data.
+
+### Experiment 5: Country-level residuals
+
+We calculate actual minus predicted outcomes from held-out forest predictions and rank residuals within each year. Persistent Summer medal underperformance relative to the model includes Brazil (-32.96 medals on average) and India (-28.29), each across eight appearances. Norway exceeds Winter medal expectations by 17.36 medals on average across nine appearances. These are model-relative differences, not direct measures of spending efficiency.
+
+### Experiment 6: Retrospective 2024 and 2026 projections
+
+Both projections use a common 2022 cutoff, the latest available indicator observations through that year and the most recent same-season roster (2020 Summer or 2022 Winter). Forest parameters are the most frequently selected historical configuration for each count target through the cutoff. Predictions are compared with actual outcomes only for matched countries, using unrounded expected counts for metrics.
+
+| Games | Outcome | Matched countries | MAE | RMSE | R² | Predicted total | Actual total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2024 Summer | Athletes | 196 | 24.446 | 42.897 | 0.738 | 12306.690 | 8707 |
+| 2024 Summer | Medals | 196 | 2.823 | 5.796 | 0.840 | 1136.772 | 990 |
+| 2026 Winter | Athletes | 79 | 11.773 | 18.579 | 0.862 | 2768.636 | 2531 |
+| 2026 Winter | Medals | 79 | 2.249 | 3.929 | 0.811 | 366.007 | 345 |
+
+These are retrospective conditional forecasts, not forecasts documented as having been issued in 2022. One of 197 projected Summer countries and six of 85 projected Winter countries lack matched actuals. Totals apply only to the matched sample. No matched-sample baseline is reported for this experiment, so the high R² values do not establish superiority over historical persistence.
+
+### Experiment 7: 2028 Summer projections
+
+The final model uses Olympic observations through 2026, the 2024 Summer roster of 197 countries and the latest available WDI observations (up to 2025). The top five countries by projected medal count are shown below.
+
+| Country | Projected athletes | Projected medals |
+| --- | ---: | ---: |
+| United States | 477 | 110 |
+| China | 370 | 82 |
+| Great Britain | 374 | 50 |
+| France | 388 | 48 |
+| Germany | 386 | 44 |
+
+These are rounded conditional estimates, not guaranteed medal totals. Clipping forecast inputs reduces the United States and China medal expectations by approximately 35 and 21 respectively, showing substantial sensitivity even for the forest. The model does not enforce a global medal supply or predict qualification.
+
+Supporting outputs are generated by `olympic_economics_final_report.ipynb`, including `all_family_tuned_summary.csv`, `all_family_tuned_predictions.csv`, `all_family_tuning_trials.csv`, `robust_linear_summary.csv`, `olympic_predicted_vs_actual.csv` and `olympic_2028_projections.csv`.
 
 ---
 
 ## Discussion
 
-**Why random forest wins on athletes sent.** Sending athletes is smoother and more tightly linked to national capacity (population, income, health, and education spending) than counting rare medal events. Tree ensembles capture **thresholds and interactions**—for example, health and education indicators rising together with wealth—without requiring linear additivity. That matches the notebook’s importances and the large gain over the median in most years for `athlete_count`.
+### Why random forest performs well for delegation size
 
-**Why medal totals resist improvement.** Medals are **count data with many zeros** and a few very large values. A model that predicts two medals when the truth is zero is penalized lightly compared to missing a 30-medal outlier; conversely, medians and zeros are hard to beat under MAE. The lag baseline shows that **persistence** (last Games’ total) explains much of the predictable variation, leaving limited room for WDI alone on the outer year—especially across Summer/Winter cycles.
+Delegation size is related to national capacity, but the relationship is unlikely to be linear across countries. A larger population creates a bigger potential athlete pool, while income, infrastructure and development may determine whether that pool can be supported. Random forest can represent thresholds and interactions without imposing a constant marginal effect. Averaging trees also reduces the instability of individual decision trees. This is consistent with the fixed forest improving athlete MAE in 20 of 23 years when other WDI is added to size and wealth, and the tuned forest reducing both MAE and RMSE relative to the median. Gradient boosting is close, suggesting nonlinear structure matters more than the particular ensemble alone.
 
-**Role of population and GDP.** The midterm drop in R² when removing direct scale indicators (0.673 → 0.171 for Ridge) shows that **explicit size and wealth** dominate single-year prediction. The final pipeline still finds that **other WDI** helps Ridge in most years once scale is already in the model—aligned with the professor’s request to include population and GDP **and** test whether additional indicators matter.
+### Why medal outcomes are harder
 
-**Within-tier models.** Fitting separate models for similar countries targets stakeholder questions like “among mid-sized economies, who punches above weight?” Tier models often beat pooled other-WDI on matched delegations, but **tier medians** stay strong when samples are small. That is expected: shrinkage toward a group typical outcome is a powerful strategy when N per tier per year is low.
+A large delegation creates opportunities, but medals depend on sport-specific talent, competition, training systems and event availability. Many countries win zero medals, so the median is difficult to beat on MAE. The forest's lower medal RMSE suggests it better handles some large errors, while gradient boosting's slightly lower MAE suggests a different trade-off. Neither beats the median on average absolute medal error. For NOCs, this means that the choice of model depends on whether typical country-level error or avoiding large misses matters most. For smaller delegations, a simple baseline may be preferable to a complex model that routinely predicts medals they do not win.
 
-**Are these models useful for NOCs?** For **planning delegation size**, economic indicators plus tuned random forest give **directionally useful** errors (notebook: RF vs. median in 15/18 years). For **medal budgeting**, errors are still large; predictions are better read as **relative** rankings or scenarios than as exact medal counts. Classification of “any medal” (midterm F1 0.87) remains more decision-ready than precise medal regression.
+### Why the linear models struggled
 
-**Surprises and uncertainty.** Tuned Ridge underperformed tuned random forest on total medals overall, but remained competitive in some individual years. Negative mean R² across heterogeneous years does not mean the model is useless in every year—it warns against averaging a single R² number across Winter and Summer Games. We do not claim causal effects; WDI and medals are jointly driven by development and sports investment.
+The most surprising finding is the size of the Ridge and Lasso errors, especially given Ridge's strong midterm result. Standardization does not bound a test value: an exchange rate far outside the historical range can still produce an enormous standardized value and a large linear prediction. Regularization alone cannot prevent this. The Zimbabwe example and the sharp improvement after clipping support this explanation, although they do not establish that a single observation caused all failures. Clipped Ridge becomes competitive for ratio RMSE and R², showing that linear models should not be dismissed solely because of their unbounded-input results. Forests generally avoid linear extrapolation because predictions are averages of training outcomes, but their predictions can still change substantially when extreme values cross split thresholds.
+
+### What additional indicators and tiers tell us
+
+Average surviving children per mother repeatedly ranks highly outside the size-and-wealth block. In Ridge it has a negative median coefficient for all three targets, with consistent sign across 23 folds. Population density, population growth, fertility and urbanization also appear prominently. These variables may act as proxies for demographic transition, development and access to infrastructure rather than directly determining sports performance. Correlated predictors and split-importance bias prevent us from treating the rankings as causal evidence.
+
+Adding other WDI frequently helps the forest and boosting models, but the Ridge results demonstrate that improvement counts alone can conceal rare catastrophic errors. Tier-specific fits improve on pooled other-WDI in several groups, yet none beats the tier median overall on MAE. Narrow groups reduce differences in scale but also reduce training sample sizes. This supports using economic tiers as descriptive peer benchmarks rather than assuming a separate complex model is always more accurate.
+
+### What the retrospective forecasts reveal
+
+The 2024 and 2026 retrospective forecasts explain substantial variation among matched countries, but aggregate athlete predictions are about 41.3% and 9.4% too high respectively. Medal totals are about 14.8% and 6.1% too high. High R² therefore coexists with systematic overprediction. France's 2024 athlete prediction was 349 versus 492 recorded, and Italy's 2026 prediction was 105 versus 176 recorded. Hosting is a plausible missing factor, but these examples alone cannot establish a host effect. Norway's persistent Winter medal residual and the underperformance of Brazil and India also suggest that national economic scale cannot capture sport specialization or sporting institutions.
+
+The strong retrospective scores should not be confused with the negative mean historical R². The retrospective exercise uses latest available earlier indicators and only two recent editions, while historical evaluation averages 23 distinct years and includes early combined-calendar years and potentially sparse recent inputs. The near-constant 2026 historical forest predictions are particularly important: better data availability in the retrospective input construction may help explain the difference, but an explicit coverage comparison is needed to confirm this.
+
+### Stakeholder usefulness and limits
+
+NOCs and sports ministries can use delegation forecasts as rough planning benchmarks, especially when comparing countries with similar resources. Olympic Solidarity and researchers could use persistent residuals to identify countries for further investigation. However, a negative residual does not demonstrate inefficient spending, and a positive residual does not prove that a country's policies caused success. Medal forecasts should be presented as scenarios rather than funding guarantees. The 2028 sensitivity results reinforce the need for uncertainty estimates and checks of input quality before using rankings in decisions.
 
 ---
 
 ## Future Work
 
-- **Pre-Games forecasting:** Fix an information date and use only WDI vintage available before each Olympics.  
-- **Expand tuning** to Lasso and gradient boosting with the same inner-year cross-validation protocol.  
-- **Count models:** Poisson/negative binomial or hurdle models for medals; separate Summer-only panels.  
-- **Stakeholder dashboards:** Actual vs. predicted tables by tier for NOCs (exported predictions are a start).  
-- **Classification across years:** Repeat any-medal logistic models under temporal CV.  
-- **Hosting and sport mix:** Add host-nation indicators and sport-specific participation where data allow.
+1. **Audit data and timing:** Verify participation and medal definitions against source records, investigate the near-constant 2026 historical predictions, and use archived WDI publication vintages available before each Games.
+2. **Improve baselines:** Compare forecasts with previous same-season outcomes and historical averages on identical country-year samples, including the 2024 and 2026 retrospective tests.
+3. **Improve medal modeling:** Test Poisson, negative binomial and hurdle models to account for zeros and count distributions. Evaluate whether nonnegative constraints improve historical linear predictions.
+4. **Expand predictors:** Include host status, prior sporting performance, sport mix, qualification and direct sports investment where reliable data are available. Compare Summer-only and Winter-only models.
+5. **Improve validation:** Use multiple chronological inner validation years, report complete parameter selections and quantify variation across editions. Extend systematic tuning to feature-block and tier models, and revisit any-medal classification under temporal validation.
+6. **Improve stakeholder outputs:** Add prediction intervals, bias calibration, constrained medal allocations and dashboards showing residuals, indicator vintages and uncertainty rather than presenting point forecasts alone.
 
 ---
 
 ## Conclusion
 
-We combined World Bank indicators with multi-year Olympic outcomes under a temporal validation design with **population and GDP in the model**, **comparisons by population–wealth groups**, and **multiple Olympic years**. Random forests—especially for **athletes sent**—are our strongest flexible models; **Ridge** remains a strong, interpretable linear benchmark; **medians and lagged totals** set a demanding floor for **medal counts**. The midterm 2016 models remain useful as a compact snapshot, but the final results come from the temporal notebook and exported predictions. Economic conditions clearly relate to Olympic capacity; translating that into precise medal forecasts still needs better targets, count-aware models, and stricter timing of inputs.
+Our final experiments expand the midterm's 2016 analysis to 23 held-out Olympic calendar years, five systematically tuned model families and three regression outcomes. Random forest is the strongest tuned delegation-size model by MAE and RMSE, while the historical median remains the strongest MAE baseline for medals and medals per athlete. Gradient boosting is the closest learned medal model on MAE, and random forest reduces large medal errors as measured by RMSE. Clipping extreme inputs substantially improves linear-model reliability. Additional WDI indicators and economic tiers offer useful information, but their benefits are not uniform. The retrospective 2024 and 2026 projections show promising cross-country predictive relationships alongside aggregate overprediction. The 2028 projections provide a conditional planning scenario, not a definitive medal table. Our results support using economic conditions to contextualize Olympic performance while recognizing that sport-specific factors, data quality and forecast timing remain essential.
 
 ## Use of AI
 
-We hereby acknowledge that we used ChatGPT to help aid sentence structure and improve language throughout this project. We used AI to generate language when deciding on challenges and stakeholders. We also used AI to help decide the structure of our future work. Last we used ChatGPT to help fix our GitHub markdown formatting wherever we felt it was necessary.[^chatGPT]
+We acknowledge using ChatGPT to assist with sentence structure, language, stakeholder and challenge descriptions, future-work organization, GitHub Markdown formatting, and updating the written results and discussion from the executed notebook. The reported final metrics come from the saved notebook outputs; no new experiments were performed for this report revision.[^chatGPT]
 
 ---
 
